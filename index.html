@@ -451,10 +451,10 @@
             <button onclick="speakDirect('${item.word.replace(/'/g, "\\'")}', '${langCode}', 1.0)" style="margin-left:8px; cursor:pointer;">🔊 Nghe</button>
 <button onclick="speakDirect('${item.word.replace(/'/g, "\'")}', '${langCode}', 0.6)" style="cursor:pointer;">🐢 Chậm
 
-${item.hanViet ? <div class="dict-detail"><strong>Âm Hán Việt:</strong> ${item.hanViet}</div> : ''}
-Nghĩa: ${item.meaningVi} ${item.meaningEn ? '| ' + item.meaningEn : ''}
-${item.radical ? <div class="dict-detail"><strong>Cấu tạo:</strong> ${item.radical}</div> : ''}
-${item.example ? <div class="dict-detail"><strong>Ví dụ:</strong> ${item.example}</div> : ''}
+${item.hanviet ? `<div class="dict-detail"><strong>Âm Hán Việt:</strong> ${item.hanviet}</div>` : ''}
+Nghĩa: ${item.meaningVi} ${item.meaningEn ? `| ${item.meaningEn}` : ''}
+${item.radical ? `<div class="dict-detail"><strong>Cấu tạo:</strong> ${item.radical}</div>` : ''}
+${item.example ? `<div class="dict-detail"><strong>Ví dụ:</strong> ${item.example}</div>` : ''}
 `;
 container.appendChild(div);
 });
