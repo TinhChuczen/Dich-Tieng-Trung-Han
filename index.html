@@ -646,7 +646,7 @@ const isHangul = /[가-힣]/.test(char);
 if (isHangul) {
 hanziDiv.style.display = 'none';
 hangulDiv.style.display = 'flex';
-hangulDiv.innerHTML = <span style="font-size: 150px; font-family: 'Batang', serif; color: #1f2937;">${char}</span>;
+hangulDiv.innerHTML = `<span style="font-size: 150px; font-family: 'Batang', serif; color: #1e293b;">${char}</span>`;
 } else {
 hangulDiv.style.display = 'none';
 hanziDiv.style.display = 'flex';
