@@ -664,7 +664,7 @@ radicalColor: '#dc2626'
 });
 writer.animateCharacter();
 } else {
-hanziDiv.innerHTML = <span style="font-size: 150px;">${char}</span>;
+hanziDiv.innerHTML = `<span style="font-size: 150px;">${char}</span>;
 }
 }
 }
@@ -681,12 +681,6 @@ initHangulPad();
 searchDictionary();
 renderWritingGuide();
 };
-        window.onload = () => {
-      updateOnlineStatus();
-      initHangulPad();
-      searchDictionary();
-      renderWritingGuide();
-    };
   </script>
 </body>
 </html>
