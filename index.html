@@ -146,6 +146,8 @@
           <button onclick="speakText('output-text', 'target-lang', 1.0)">▶️ Vừa</button>
           <button onclick="speakText('output-text', 'target-lang', 1.4)">🐇 Nhanh</button>
           <button onclick="copyResult()">📋 Chép bản dịch</button>
+          <button onclick="downloadFile('txt')">📄 Tải file TXT</button>
+          <button onclick="downloadFile('doc')">📘 Tải file Word</button>
         </div>
       </div>
     </section>
@@ -566,11 +568,73 @@ artist: 'Từ Điển Trung - Hàn Pro'
 }
 window.speechSynthesis.speak(utterance);
 }
-function stopSpeech() { window.speechSynthesis.cancel(); }
-function copyResult() {
-const text = document.getElementById('output-text').value;
-if (text) copyText(text);
-}
+
+        function stopSpeech() { window.speechSynthesis.cancel(); }
+
+    function copyResult() {
+      const text = document.getElementById('output-text').value;
+      if (text) copyText(text);
+    }
+
+    function downloadFile(format) {
+      const originalText = document.getElementById('input-text').value.trim();
+      const phoneticText = document.getElementById('phonetic-output').textContent;
+      const translatedText = document.getElementById('output-text').value.trim();
+
+      if (!translatedText) {
+        alert('Chưa có nội dung bản dịch để tải về!');
+        return;
+      }
+
+      let blob;
+      let fileName;
+
+      if (format === 'doc') {
+        const htmlContent = `
+          <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://w3.org'>
+          <head><meta charset='utf-8'><title>Bản Dịch Trung - Hàn</title></head>
+          <body style="font-family: Arial, sans-serif; line-height: 1.6; padding: 20px;">
+            <h2 style="color: #1e40af; text-align: center;">BẢN DỊCH TỪ ĐIỂN TRUNG - HÀN PRO</h2>
+            <hr>
+            <h3 style="color: #374151;">1. Văn bản gốc:</h3>
+            <p style="font-size: 16pt; background: #f3f4f6; padding: 10px;">${originalText.replace(/\n/g, '<br>')}</p>
+            <h3 style="color: #2563eb;">2. Phiên âm:</h3>
+            <p style="font-size: 13pt; font-style: italic; color: #1d4ed8;">${phoneticText}</p>
+            <h3 style="color: #059669;">3. Bản dịch:</h3>
+            <p style="font-size: 14pt; padding: 10px;">${translatedText.replace(/\n/g, '<br>')}</p>
+          </body>
+          </html>`;
+        blob = new Blob(['\uFEFF', htmlContent], { type: 'application/msword;charset=utf-8' });
+        fileName = 'Ban_Dich_Trung_Han.doc';
+      } else {
+        const txtContent = 
+          "=== BẢN DỊCH TỪ ĐIỂN TRUNG - HÀN PRO ===\r\n\r\n" +
+          "1. Văn bản gốc:\r\n" + originalText + "\r\n\r\n" +
+          "2. " + phoneticText + "\r\n\r\n" +
+          "3. Bản dịch:\r\n" + translatedText;
+        blob = new Blob(['\uFEFF', txtContent], { type: 'text/plain;charset=utf-8' });
+        fileName = 'Ban_Dich_Trung_Han.txt';
+      }
+
+      if (window.navigator && window.navigator.msSaveOrOpenBlob) {
+        window.navigator.msSaveOrOpenBlob(blob, fileName);
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.style.display = 'none';
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => {
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        }, 200);
+      }
+    }
+
+    // 7. LUYỆN VIẾT CHỮ ĐẸP
+
 // 7. LUYỆN VIẾT CHỮ ĐẸP
 let writer = null;
 function renderWritingGuide() {
