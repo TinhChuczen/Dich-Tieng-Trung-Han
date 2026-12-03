@@ -478,7 +478,13 @@
       });
     }
 
-    // 5. DỊCH KHÔNG GIỚI HẠN & LƯU OFFLINE
+   // 5. DỊCH KHÔNG GIỚI HẠN & LƯU OFFLINE
+    Object.keys(localStorage).forEach(k => {
+      if (k.startsWith('trans_') && localStorage.getItem(k).includes('[Lỗi')) {
+        localStorage.removeItem(k);
+      }
+    });
+
     function swapLanguages() {
       const src = document.getElementById('source-lang');
       const tgt = document.getElementById('target-lang');
@@ -499,23 +505,24 @@
 
       const cacheKey = `trans_${srcLang}_${tgtLang}_${rawText}`;
       const cachedTranslation = localStorage.getItem(cacheKey);
-      if (cachedTranslation) {
+      if (cachedTranslation && !cachedTranslation.includes('[Lỗi')) {
         outputBox.value = cachedTranslation;
         const ph = generateFullPhonetic(rawText, srcLang) || generateFullPhonetic(cachedTranslation, tgtLang);
-        phoneticBox.textContent = ph ? ph + " (⚡ Đã tải từ bộ nhớ Offline)" : "⚡ Đã tải từ bộ nhớ Offline của máy";
+        phoneticBox.textContent = ph ? ph + " (⚡ Đã tải từ bộ nhớ Offline)" : "⚡ Đã tải từ bộ nhớ Offline";
         return;
       }
 
       if (!navigator.onLine) {
-        outputBox.value = "[Chế độ Offline] Đoạn văn này chưa từng được dịch trước đó. Vui lòng bật mạng 1 lần để dịch, hệ thống sẽ tự động lưu lại cho các lần sau.";
+        outputBox.value = "[Chế độ Offline] Vui lòng bật mạng 1 lần để dịch câu này.";
         return;
       }
 
-      outputBox.value = "Đang xử lý dịch văn bản...";
+      outputBox.value = "Đang dịch sang tiếng Trung...";
       phoneticBox.textContent = "Đang kết nối máy chủ dịch thuật...";
 
       const chunks = rawText.match(/[^.!?\n。！？]+[.!?\n。！？]*|.{1,450}/g) || [rawText];
       let finalTranslated = [];
+      let hasError = false;
 
       const sCode = srcLang === 'zh-TW' ? 'zh-TW' : (srcLang === 'zh-CN' ? 'zh-CN' : srcLang.split('-')[0]);
       const tCode = tgtLang === 'zh-TW' ? 'zh-TW' : (tgtLang === 'zh-CN' ? 'zh-CN' : tgtLang.split('-')[0]);
@@ -523,32 +530,53 @@
       for (let chunk of chunks) {
         const cleanChunk = chunk.trim();
         if (!cleanChunk) continue;
-        const translatedChunk = await fetchTranslationOfficial(cleanChunk, sCode, tCode);
-        finalTranslated.push(translatedChunk);
+        const resObj = await fetchTranslationOfficial(cleanChunk, sCode, tCode);
+        if (!resObj.ok) hasError = true;
+        finalTranslated.push(resObj.text);
       }
 
       const resultStr = finalTranslated.join(' ');
       outputBox.value = resultStr;
 
+      if (hasError) {
+        phoneticBox.textContent = "⚠️ Máy chủ dịch đang bận, vui lòng bấm dịch lại sau vài giây!";
+        return;
+      }
+
       const phResult = generateFullPhonetic(rawText, srcLang) || generateFullPhonetic(resultStr, tgtLang);
-      phoneticBox.textContent = phResult ? phResult + " (✅ Đã lưu Offline)" : "✅ Dịch hoàn tất & Đã tự động lưu vào bộ nhớ Offline";
+      phoneticBox.textContent = phResult ? phResult + " (✅ Đã lưu Offline)" : "✅ Dịch hoàn tất & Đã lưu Offline";
 
       try {
         localStorage.setItem(cacheKey, resultStr);
         saveToPersonalDict(rawText, resultStr, srcLang, phResult);
       } catch (e) {}
     }
-   async function fetchTranslationOfficial(text, sl, tl) {
+
+    async function fetchTranslationOfficial(text, sl, tl) {
+      // Máy chủ 1: Lingva (Mã nguồn mở công khai, hỗ trợ tiếng Việt -> Trung rất mượt)
       try {
-        const pair = `${sl}|${tl}`;
-        const url = `https://translated.net{encodeURIComponent(text)}&langpair=${encodeURIComponent(pair)}&de=tinhchuc2020@gmail.com`;
-        const res = await fetch(url);
-        const data = await res.json();
-        if (data && data.responseData && data.responseData.translatedText) {
-          return data.responseData.translatedText;
+        const s1 = sl === 'zh-CN' ? 'zh' : (sl === 'zh-TW' ? 'zh_HANT' : sl);
+        const t1 = tl === 'zh-CN' ? 'zh' : (tl === 'zh-TW' ? 'zh_HANT' : tl);
+        const url1 = `https://lingva.ml/api/v1/${s1}/${t1}/${encodeURIComponent(text)}`;
+        const res1 = await fetch(url1);
+        const data1 = await res1.json();
+        if (data1 && data1.translation) {
+          return { ok: true, text: data1.translation };
         }
       } catch (e) {}
-      return "[Lỗi kết nối mạng, vui lòng thử lại] " + text;
+
+      // Máy chủ 2 (Dự phòng): MyMemory API
+      try {
+        const pair = `${sl}|${tl}`;
+        const url2 = `https://api.mymemory.translated.net/get?q={encodeURIComponent(text)}&langpair=${encodeURIComponent(pair)}&de=tinhchuc2020@gmail.com`;
+        const res2 = await fetch(url2);
+        const data2 = await res2.json();
+        if (data2 && data2.responseStatus === 200 && data2.responseData && data2.responseData.translatedText) {
+          return { ok: true, text: data2.responseData.translatedText };
+        }
+      } catch (e) {}
+
+      return { ok: false, text: text };
     }
 
     function saveToPersonalDict(word, meaning, srcLang, phoneticText) {
