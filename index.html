@@ -685,10 +685,31 @@
         }, 200);
       }
     }
-
-    // 7. LUYỆN VIẾT CHỮ ĐẸP
+// 7. LUYỆN VIẾT CHỮ ĐẸP (TỰ ĐỘNG TẢI ĐA MÁY CHỦ DỰ PHÒNG)
     let writer = null;
-    function renderWritingGuide() {
+
+    function ensureHanziWriterLoaded() {
+      return new Promise((resolve) => {
+        if (typeof HanziWriter !== 'undefined') return resolve(true);
+        const cdns = [
+          'https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js',
+          'https://unpkg.com/hanzi-writer@3.5/dist/hanzi-writer.min.js'
+        ];
+        let idx = 0;
+        function tryNext() {
+          if (typeof HanziWriter !== 'undefined') return resolve(true);
+          if (idx >= cdns.length) return resolve(false);
+          const s = document.createElement('script');
+          s.src = cdns[idx++];
+          s.onload = () => resolve(typeof HanziWriter !== 'undefined');
+          s.onerror = tryNext;
+          document.head.appendChild(s);
+        }
+        tryNext();
+      });
+    }
+
+    async function renderWritingGuide() {
       const char = document.getElementById('char-input').value.trim();
       if (!char) return;
       const hanziDiv = document.getElementById('character-target-div');
@@ -702,8 +723,12 @@
       } else {
         hangulDiv.style.display = 'none';
         hanziDiv.style.display = 'flex';
+        hanziDiv.innerHTML = '<span style="font-size: 14px; color: #2563eb;">Đang tải nét chữ...</span>';
+
+        const loaded = await ensureHanziWriterLoaded();
         hanziDiv.innerHTML = '';
-        if (typeof HanziWriter !== 'undefined') {
+
+        if (loaded && typeof HanziWriter !== 'undefined') {
           writer = HanziWriter.create('character-target-div', char, {
             width: 250,
             height: 250,
@@ -716,10 +741,12 @@
           });
           writer.animateCharacter();
         } else {
-          hanziDiv.innerHTML = `<span style="font-size: 150px;">${char}</span>`;
+          hanziDiv.innerHTML = `<span style="font-size: 150px; color: #1e40af;">${char}</span>`;
         }
       }
     }
+    
+    
 
     function animateCharacter() { if (writer) writer.animateCharacter(); }
     function quizCharacter() { if (writer) writer.quiz(); }
