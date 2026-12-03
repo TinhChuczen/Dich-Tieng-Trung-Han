@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Từ Điển & Dịch Trung - Hàn - Việt - Anh Không Giới Hạn</title>
+  <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1e40af">
   <script src="https://unpkg.com">hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
   <script src="https://unpkg.com">pinyin-pro@3.19.6/dist/index.js"></script>
@@ -69,9 +70,12 @@
 </head>
 <body>
 
-  <header class="app-header">
+   <header class="app-header">
     <h1>Từ Điển Trung - Hàn Pro</h1>
-    <div id="offline-status" class="status-badge online">Trực tuyến</div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button type="button" id="btn-install-app" onclick="installPWA()" style="background:#f59e0b; color:#ffffff; border:none; padding:5px 10px; border-radius:12px; font-size:0.8rem; font-weight:bold; cursor:pointer;">📲 Tải App</button>
+      <div id="offline-status" class="status-badge online">Trực tuyến</div>
+    </div>
   </header>
 
   <nav class="tab-bar">
@@ -756,7 +760,30 @@
         alert('Đã sao chép: ' + text);
       });
     }
+// 8. KÍCH HOẠT TẢI APP VỀ ĐIỆN THOẠI & MÁY TÍNH (PWA)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    async function installPWA() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') deferredPrompt = null;
+      } else {
+        alert(
+          "📲 HƯỚNG DẪN CÀI APP VỀ MÁY:\n\n" +
+          "• Trên iPhone / iPad (Safari): Bấm nút Chia sẻ (ô vuông có mũi tên lên ở dưới đáy màn hình) ➔ chọn 'Thêm vào MH chính' (Add to Home Screen).\n\n" +
+          "• Trên Android / Máy tính (Chrome): Bấm dấu 3 chấm ở góc trên trình duyệt ➔ chọn 'Cài đặt ứng dụng' hoặc 'Thêm vào màn hình chính'."
+        );
+      }
+    }
     window.onload = () => {
       updateOnlineStatus();
       initHangulPad();
