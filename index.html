@@ -480,7 +480,7 @@
 
    // 5. DỊCH KHÔNG GIỚI HẠN & LƯU OFFLINE
     Object.keys(localStorage).forEach(k => {
-      if (k.startsWith('trans_') && localStorage.getItem(k).includes('[Lỗi')) {
+      if (k.startsWith('trans_') && localStorage.getItem(k).includes('encodeURIComponent')) {
         localStorage.removeItem(k);
       }
     });
@@ -568,7 +568,7 @@
       // Máy chủ 2 (Dự phòng): MyMemory API
       try {
         const pair = `${sl}|${tl}`;
-        const url2 = `https://api.mymemory.translated.net/get?q={encodeURIComponent(text)}&langpair=${encodeURIComponent(pair)}&de=tinhchuc2020@gmail.com`;
+        const url2 = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(pair)}&de=tinhchuc2020@gmail.com`;
         const res2 = await fetch(url2);
         const data2 = await res2.json();
         if (data2 && data2.responseStatus === 200 && data2.responseData && data2.responseData.translatedText) {
