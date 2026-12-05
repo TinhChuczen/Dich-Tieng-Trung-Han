@@ -792,5 +792,152 @@
       renderWritingGuide();
     };
   </script>
+ <!-- BẮT ĐẦU PHẦN CHÂN TRANG (FOOTER) VÀ HỘP THOẠI -->
+<style>
+  .pro-footer {
+    margin-top: 30px;
+    padding: 20px 15px;
+    text-align: center;
+    border-top: 1px solid #e2e8f0;
+    color: #475569;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .pro-footer-links {
+    margin-top: 8px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .pro-footer-links a {
+    color: #0d9488;
+    text-decoration: none;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .pro-footer-links a:hover {
+    text-decoration: underline;
+  }
+  .pro-modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+  }
+  .pro-modal-box {
+    background: #ffffff;
+    color: #1e293b;
+    max-width: 550px;
+    width: 100%;
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    max-height: 80vh;
+    overflow-y: auto;
+    text-align: left;
+  }
+  .pro-modal-box h3 {
+    margin-top: 0;
+    margin-bottom: 12px;
+    color: #0f766e;
+    font-size: 18px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 8px;
+  }
+  .pro-modal-box p, .pro-modal-box li {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 10px;
+  }
+  .pro-modal-box ul {
+    padding-left: 20px;
+    margin-bottom: 15px;
+  }
+  .pro-modal-close {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    background: #0d9488;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 15px;
+  }
+  .pro-modal-close:hover {
+    background: #0f766e;
+  }
+</style>
+
+<footer class="pro-footer">
+  <div>© 2026 Từ Điển Trung - Hàn Pro. Phát triển hỗ trợ học tập miễn phí.</div>
+  <div class="pro-footer-links">
+    <a onclick="openProModal('modalAbout')">Giới thiệu &amp; Nguồn dữ liệu</a>
+    <span>|</span>
+    <a onclick="openProModal('modalPrivacy')">Chính sách bảo mật</a>
+    <span>|</span>
+    <a onclick="openProModal('modalTerms')">Điều khoản sử dụng</a>
+  </div>
+</footer>
+
+<!-- Hộp thoại 1: Giới thiệu -->
+<div id="modalAbout" class="pro-modal-overlay" onclick="closeProModalOutside(event, 'modalAbout')">
+  <div class="pro-modal-box">
+    <h3>Giới thiệu &amp; Nguồn dữ liệu</h3>
+    <p><strong>Từ Điển Trung - Hàn Pro</strong> là ứng dụng web miễn phí hỗ trợ tra cứu từ vựng, dịch thuật đa ngôn ngữ (Trung - Hàn - Việt - Anh), luyện nghe phát âm và tập viết chữ Hán chuẩn thư pháp.</p>
+    <ul>
+  <li><strong>Nguồn tài nguyên mở:</strong> Tính năng mô phỏng nét viết và nhận diện bộ thủ sử dụng thư viện mã nguồn mở <em>Hanzi Writer</em> (giấy phép MIT) kết hợp bộ dữ liệu nét chữ từ dự án <em>Make Me a Hanzi</em> (giấy phép Arphic Public License).</li>
+      <li><strong>Liên hệ tác giả &amp; góp ý:</strong> tinhchuc2020@gmail.com</li>
+    </ul>
+    <button class="pro-modal-close" onclick="closeProModal('modalAbout')">Đóng</button>
+  </div>
+</div>
+
+<!-- Hộp thoại 2: Chính sách bảo mật -->
+<div id="modalPrivacy" class="pro-modal-overlay" onclick="closeProModalOutside(event, 'modalPrivacy')">
+  <div class="pro-modal-box">
+    <h3>Chính sách bảo mật</h3>
+    <ul>
+      <li><strong>Lưu trữ dữ liệu cục bộ (Offline):</strong> Mọi văn bản bạn nhập để dịch, lịch sử tra cứu và dữ liệu luyện viết được lưu trực tiếp trên bộ nhớ trình duyệt của thiết bị bạn đang dùng. Chúng tôi không thu thập hay lưu trữ nội dung cá nhân của bạn lên máy chủ bên ngoài.</li>
+      <li><strong>Cookie &amp; Quảng cáo bên thứ ba:</strong> Để duy trì website hoạt động miễn phí, trang web có thể hiển thị quảng cáo từ các đối tác (như Google AdSense). Các đối tác này có thể sử dụng Cookie để hiển thị quảng cáo phù hợp. Bạn có thể tắt Cookie bất cứ lúc nào trong phần cài đặt của trình duyệt.</li>
+    </ul>
+    <button class="pro-modal-close" onclick="closeProModal('modalPrivacy')">Đóng</button>
+  </div>
+</div>
+
+<!-- Hộp thoại 3: Điều khoản sử dụng -->
+<div id="modalTerms" class="pro-modal-overlay" onclick="closeProModalOutside(event, 'modalTerms')">
+  <div class="pro-modal-box">
+    <h3>Điều khoản sử dụng</h3>
+    <ul>
+      <li><strong>Mục đích sử dụng:</strong> Công cụ được cung cấp hoàn toàn miễn phí nhằm phục vụ mục đích học tập, nghiên cứu ngôn ngữ và tra cứu cá nhân.</li>
+      <li><strong>Trách nhiệm nội dung:</strong> Người dùng tự chịu trách nhiệm hoàn toàn về tính hợp pháp và bản quyền đối với các văn bản nhập vào hệ thống để dịch, nghe đọc hoặc xuất thành tệp (TXT, Word).</li>
+      <li><strong>Miễn trừ trách nhiệm:</strong> Các bản dịch và phiên âm tự động mang tính chất tham khảo hỗ trợ học tập; tác giả không chịu trách nhiệm đối với các sai sót phát sinh trong các văn bản pháp lý, hợp đồng hoặc giao dịch quan trọng.</li>
+    </ul>
+    <button class="pro-modal-close" onclick="closeProModal('modalTerms')">Đóng</button>
+  </div>
+</div>
+
+<script>
+  function openProModal(id) {
+    document.getElementById(id).style.display = 'flex';
+  }
+  function closeProModal(id) {
+    document.getElementById(id).style.display = 'none';
+  }
+  function closeProModalOutside(event, id) {
+    if (event.target.id === id) {
+      document.getElementById(id).style.display = 'none';
+    }
+  }
+</script>
+<!-- KẾT THÚC PHẦN CHÂN TRANG -->
 </body>
 </html>
