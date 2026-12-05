@@ -1041,7 +1041,8 @@
   }
 </script>
 <!-- KẾT THÚC PHẦN CHÂN TRANG -->
-  <!-- BẮT ĐẦU TÍNH NĂNG CHỤP SÁCH (OCR) & NÓI RA CHỮ (VOICE) -->
+  
+<!-- BẮT ĐẦU TÍNH NĂNG CHỤP SÁCH (CAMERA TRỰC TIẾP + FILE) & NÓI RA CHỮ -->
 <script src="https://jsdelivr.net"></script>
 <style>
   .pro-ai-tools {
@@ -1064,9 +1065,7 @@
     gap: 5px;
     transition: all 0.2s;
   }
-  .pro-tool-btn:hover {
-    background: #ccfbf1;
-  }
+  .pro-tool-btn:hover { background: #ccfbf1; }
   .pro-tool-btn.recording {
     background: #fee2e2;
     border-color: #ef4444;
@@ -1085,21 +1084,67 @@
     margin-top: 4px;
     display: none;
   }
+  #cameraModal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.8);
+    z-index: 10000;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+  }
+  .camera-box {
+    background: #fff;
+    padding: 15px;
+    border-radius: 12px;
+    max-width: 500px;
+    width: 100%;
+    text-align: center;
+  }
+  #cameraVideo {
+    width: 100%;
+    border-radius: 8px;
+    background: #000;
+    max-height: 60vh;
+    object-fit: cover;
+  }
+  .camera-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 12px;
+  }
 </style>
 
 <div id="proAiToolsBar" class="pro-ai-tools">
-  <button type="button" class="pro-tool-btn" onclick="document.getElementById('bookImageInput').click()">
+  <button type="button" class="pro-tool-btn" onclick="openBookCamera()">
     📷 Chụp trang sách
+  </button>
+  <button type="button" class="pro-tool-btn" onclick="document.getElementById('bookImageInput').click()">
+    🖼️ Chọn ảnh có sẵn
   </button>
   <button type="button" id="voiceInputBtn" class="pro-tool-btn" onclick="toggleVoiceToText()">
     🎤 Nói ra chữ
   </button>
-  <input type="file" id="bookImageInput" accept="image/*" capture="environment" style="display:none" onchange="processBookImage(this)">
+  <input type="file" id="bookImageInput" accept="image/*" style="display:none" onchange="processBookImage(this)">
 </div>
 <div id="ocrStatusMsg"></div>
 
+<!-- Khung Camera trực tiếp cho cả Máy tính và Điện thoại -->
+<div id="cameraModal">
+  <div class="camera-box">
+    <h4 style="margin:0 0 10px 0; color:#0f766e;">Đưa trang sách vào khung hình</h4>
+    <video id="cameraVideo" autoplay playsinline></video>
+    <canvas id="cameraCanvas" style="display:none;"></canvas>
+    <div class="camera-actions">
+      <button type="button" class="pro-tool-btn" style="background:#0d9488; color:#fff;" onclick="captureFromCamera()">📸 Chụp &amp; Dịch ngay</button>
+      <button type="button" class="pro-tool-btn" style="border-color:#94a3b8; color:#475569;" onclick="closeBookCamera()">✖ Đóng</button>
+    </div>
+  </div>
+</div>
+
 <script>
-  // Tự động đưa thanh công cụ Chụp sách & Nói ra chữ lên ngay phía trên ô nhập văn bản đầu tiên
   window.addEventListener('DOMContentLoaded', function() {
     const firstTextarea = document.querySelector('textarea');
     const toolsBar = document.getElementById('proAiToolsBar');
@@ -1110,7 +1155,6 @@
     }
   });
 
-  // Lấy mã ngôn ngữ từ ô chọn ngôn ngữ nguồn đầu tiên trên trang
   function getSourceLangCode() {
     const firstSelect = document.querySelector('select');
     const val = firstSelect ? (firstSelect.value + ' ' + firstSelect.options[firstSelect.selectedIndex].text).toLowerCase() : '';
@@ -1121,14 +1165,11 @@
     return { ocr: 'vie', speech: 'vi-VN' };
   }
 
-  // Tự động kích hoạt nút Dịch sau khi điền chữ
   function triggerAutoTranslate(text) {
     const firstTextarea = document.querySelector('textarea');
     if (!firstTextarea) return;
     firstTextarea.value = text;
     firstTextarea.dispatchEvent(new Event('input', { bubbles: true }));
-    
-    // Tìm nút Dịch Không Giới Hạn và tự bấm
     const buttons = document.querySelectorAll('button');
     for (let btn of buttons) {
       if (btn.innerText.includes('Dịch Không Giới Hạn') || btn.innerText.includes('Dịch')) {
@@ -1138,21 +1179,60 @@
     }
   }
 
-  // 1. XỬ LÝ CHỤP ẢNH TRANG SÁCH (OCR)
-  async function processBookImage(input) {
+  // MỞ CAMERA TRỰC TIẾP (CẢ LAPTOP VÀ ĐIỆN THOẠI)
+  let cameraStream = null;
+  async function openBookCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      document.getElementById('bookImageInput').click();
+      return;
+    }
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' }
+      });
+      const video = document.getElementById('cameraVideo');
+      video.srcObject = cameraStream;
+      document.getElementById('cameraModal').style.display = 'flex';
+    } catch (err) {
+      alert('Không thể mở camera trực tiếp (' + err.message + '). Hệ thống sẽ chuyển sang chọn ảnh có sẵn.');
+      document.getElementById('bookImageInput').click();
+    }
+  }
+
+  function closeBookCamera() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
+    }
+    document.getElementById('cameraModal').style.display = 'none';
+  }
+
+  function captureFromCamera() {
+    const video = document.getElementById('cameraVideo');
+    const canvas = document.getElementById('cameraCanvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    closeBookCamera();
+    canvas.toBlob(function(blob) {
+      runTesseractOCR(blob);
+    }, 'image/jpeg', 0.9);
+  }
+  function processBookImage(input) {
     if (!input.files || !input.files[0]) return;
-    const file = input.files[0];
+    runTesseractOCR(input.files[0]);
+    input.value = '';
+  }
+
+  async function runTesseractOCR(imageSource) {
     const statusEl = document.getElementById('ocrStatusMsg');
     const lang = getSourceLangCode().ocr;
-
     statusEl.style.display = 'block';
     statusEl.innerText = '⏳ Đang đọc chữ từ ảnh trang sách (lần đầu mất khoảng 3-5 giây)...';
-
     try {
       const worker = await Tesseract.createWorker(lang);
-      const ret = await worker.recognize(file);
+      const ret = await worker.recognize(imageSource);
       await worker.terminate();
-
       const extractedText = ret.data.text.trim();
       if (extractedText) {
         statusEl.innerText = '✅ Đã nhận diện xong chữ từ trang sách!';
@@ -1163,33 +1243,27 @@
     } catch (err) {
       statusEl.innerText = '❌ Lỗi đọc ảnh: ' + err.message;
     }
-    input.value = '';
   }
 
-  // 2. XỬ LÝ MICRO NÓI RA CHỮ (SPEECH TO TEXT)
+  // MICRO NÓI RA CHỮ
   let recognition = null;
   let isRecording = false;
-
   function toggleVoiceToText() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       alert('Trình duyệt trên máy này chưa hỗ trợ nhận diện giọng nói. Bạn hãy mở bằng Chrome hoặc Safari nhé!');
       return;
     }
-
     const btn = document.getElementById('voiceInputBtn');
     const statusEl = document.getElementById('ocrStatusMsg');
-
     if (isRecording && recognition) {
       recognition.stop();
       return;
     }
-
     recognition = new SpeechRecognition();
     recognition.lang = getSourceLangCode().speech;
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
-
     recognition.onstart = function() {
       isRecording = true;
       btn.classList.add('recording');
@@ -1197,13 +1271,11 @@
       statusEl.style.display = 'block';
       statusEl.innerText = '🎙️ Hãy nói rõ câu cần dịch vào micro...';
     };
-
     recognition.onresult = function(event) {
       const spokenText = event.results[0][0].transcript;
       statusEl.innerText = '✅ Đã nghe được: "' + spokenText + '"';
       triggerAutoTranslate(spokenText);
     };
-
     recognition.onerror = function(event) {
       statusEl.innerText = '⚠️ Không nghe rõ hoặc chưa cấp quyền Micro (' + event.error + ')';
     };
@@ -1212,7 +1284,6 @@
       btn.classList.remove('recording');
       btn.innerText = '🎤 Nói ra chữ';
     };
-
     recognition.start();
   }
 </script>
